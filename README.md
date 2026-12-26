@@ -72,6 +72,16 @@ Select a screenshot to open the corresponding view on the public server.
 | [![Molecule 3463 with its structure, registry identifiers and link to classification models](docs/images/molclass-molecule-card.jpg)](https://molclass.chemgrid.org/molecules/3463) | [![Four saved predictions for molecule 3463 with class probabilities and scaffold similarity](docs/images/molclass-prediction-results.jpg)](https://molclass.chemgrid.org/search?tab=models&molecules=3463) |
 | Check the structure and identifiers for molecule 3463. | Compare confidence and scaffold similarity across four models for the same molecule. |
 
+| SDF upload | Dataset review |
+| --- | --- |
+| [![SDF upload area and the four stages from upload through import](docs/images/molclass-upload.jpg)](https://molclass.chemgrid.org/upload) | [![Dataset review with import outcomes, model eligibility and filters](docs/images/molclass-dataset-review.jpg)](https://molclass.chemgrid.org/dataset-review) |
+| Select an SDF file for analysis before import. | Check record counts, import outcomes and model eligibility. |
+
+| Model creation | Model configuration |
+| --- | --- |
+| [![Model creation table showing eligible datasets, records and targets](docs/images/molclass-model-creation.jpg)](https://molclass.chemgrid.org/model-creation) | [![Microsome Clearance model configuration with target, feature profile, algorithm and positive class](docs/images/molclass-configure.jpg)](https://molclass.chemgrid.org/model-creation/configure?dataset_id=31) |
+| Find a dataset with a suitable target. | Choose the target, feature profile, classifier and positive class. |
+
 | Model review | Model statistics |
 | --- | --- |
 | [![Model build review filtered to definitions awaiting approval, with Microsome Clearance selected](docs/images/molclass-model-review.jpg)](https://molclass.chemgrid.org/model-review) | [![Holdout, validation and training metrics for the selected Microsome Clearance build](docs/images/molclass-model-statistics.jpg)](https://molclass.chemgrid.org/model-review) |
