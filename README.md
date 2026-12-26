@@ -63,6 +63,20 @@ structure and predict** queues registration and feature calculation, displays
 progress, and opens model selection on completion. Public prediction and
 registration requests are subject to the server's quota policy.
 
+## Explore the interface
+
+Select a screenshot to open the corresponding view on the public server.
+
+| Molecule card | Saved prediction results |
+| --- | --- |
+| [![Molecule 3463 with its structure, registry identifiers and link to classification models](docs/images/molclass-molecule-card.jpg)](https://molclass.chemgrid.org/molecules/3463) | [![Four saved predictions for molecule 3463 with class probabilities and scaffold similarity](docs/images/molclass-prediction-results.jpg)](https://molclass.chemgrid.org/search?tab=models&molecules=3463) |
+| Check the structure and identifiers for molecule 3463. | Compare confidence and scaffold similarity across four models for the same molecule. |
+
+| Model review | Model statistics |
+| --- | --- |
+| [![Model build review filtered to definitions awaiting approval, with Microsome Clearance selected](docs/images/molclass-model-review.jpg)](https://molclass.chemgrid.org/model-review) | [![Holdout, validation and training metrics for the selected Microsome Clearance build](docs/images/molclass-model-statistics.jpg)](https://molclass.chemgrid.org/model-review) |
+| Find a build awaiting review. | Compare performance on training, validation and holdout records. |
+
 ## How it works
 
 ```mermaid
