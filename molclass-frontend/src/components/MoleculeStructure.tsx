@@ -25,6 +25,8 @@ export function MoleculeStructure({
       <div
         className={`grid shrink-0 place-items-center rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground ${className}`}
         style={{ width: size, height: size }}
+        role="img"
+        aria-label={`Structure unavailable for molecule ${moleculeId}`}
         title="Structure could not be rendered"
       >
         <Beaker className="h-1/3 w-1/3 opacity-50" />

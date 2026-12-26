@@ -8,6 +8,7 @@ test('molecule cards provide readable HTML and metadata without JavaScript', asy
   expect(html).toMatch(/<h1[^>]*>Caffeine<\/h1>/);
   expect(html).toContain('Research collection');
   expect(html).toContain('194.19');
+  expect(html).toContain('1 saved model result in MolClass.');
   expect(html).toContain('Calculated molecular properties');
   expect(html).toContain('Activity model');
   expect(html).toContain('RYYVLZVUVIJVGH-UHFFFAOYSA-N');
@@ -20,6 +21,7 @@ test('card offers the existing model workflow and fits the viewport', async ({ p
   await stubBackend(page);
   await page.goto('/molecules/4711');
   await expect(page.getByRole('heading', { name: 'Caffeine', exact: true })).toBeVisible();
+  await expect(page.getByText('1 source record · 1 saved prediction', { exact: true })).toBeVisible();
   await expect(page.getByText('Undetermined', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole('link', { name: 'Explore classification models' }).click();
@@ -71,6 +73,7 @@ test('imported names appear alongside the title and exact scaffold links are nav
 
 test('scaffold pagination supports returning to the first page and opening long names', async ({ page }) => {
   await stubBackend(page);
+  await page.route('**/api/v3/molecules/4713/structure.svg', route => route.fulfill({ status: 404 }));
   const start = '/molecules/4711/same-scaffold';
   await page.goto(start);
   const next = page.getByRole('link', { name: 'Next molecules' });
@@ -82,5 +85,6 @@ test('scaffold pagination supports returning to the first page and opening long 
   await next.click();
   await page.getByRole('link', { name: 'Long name example' }).click();
   await expect(page.getByRole('heading', { name: /^methoxy/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Structure unavailable for molecule 4713' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

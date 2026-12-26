@@ -48,8 +48,7 @@ export default async function MoleculeCard({ params }: Props) {
       <div className="min-w-0 space-y-3">
         <p className="text-xs uppercase tracking-widest text-blue-600">Molecule card · MolClass #{id}</p>
         <h1 className="break-all text-3xl font-bold">{name}</h1>
-        <p className="text-muted-foreground">{description}</p>
-        <p className="text-sm">{card.registrations.length}{card.registrationsTruncated ? "+" : ""} source records · {card.predictions.length}{card.predictionsTruncated ? "+" : ""} model builds with saved results</p>
+        <p className="text-sm">{card.registrations.length}{card.registrationsTruncated ? "+" : ""} source {card.registrations.length === 1 ? "record" : "records"} · {card.predictions.length}{card.predictionsTruncated ? "+" : ""} saved {card.predictions.length === 1 ? "prediction" : "predictions"}</p>
         <Link href={`/search?tab=models&molecules=${id}`} className="inline-block rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">Explore classification models</Link>
       </div>
     </header>

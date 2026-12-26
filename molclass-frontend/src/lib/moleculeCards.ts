@@ -27,6 +27,6 @@ export const cardName = (card: { name: string | null; moleculeId: number; inchiK
   card.name?.trim() || card.inchiKey || `Molecule ${card.moleculeId}`;
 export function cardDescription(card: Card) {
   const name = cardName(card);
-  return `${name.length > 80 ? name.slice(0, 77) + "…" : name}: molecular structure, identifiers, source datasets and ${card.predictions.length}${card.predictionsTruncated ? "+" : ""} saved model results in MolClass.`;
+  return `${name.length > 80 ? name.slice(0, 77) + "…" : name}: molecular structure, identifiers, source datasets and ${card.predictions.length}${card.predictionsTruncated ? "+" : ""} saved model ${card.predictions.length === 1 ? "result" : "results"} in MolClass.`;
 }
 export const validId = (id: string) => /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id));
