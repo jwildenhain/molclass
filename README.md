@@ -139,7 +139,7 @@ than the legacy log-odds score.
 ## Datasets on the online server
 
 The [live dataset catalog](https://molclass.chemgrid.org/api/v1/datasets?limit=250)
-contained **21 datasets and 63,866 imported records** on **3 November 2026**.
+contained **22 datasets and 64,064 imported records** on **26 December 2026**.
 Counts below are dataset records, not unique molecules across the whole server.
 Names follow the catalog, including historical spellings.
 
@@ -166,12 +166,16 @@ Names follow the catalog, including historical spellings.
 | 19 | Mitochondrial Fusion | 19,869 |
 | 23 | Yeast Bioactive Library Cross-Kingdom | 1,570 |
 | 31 | Microsome Clearance (AZ Hackathon) | 1,102 |
+| 93 | [Agrochemical structural families](https://github.com/jwildenhain/molclass/wiki/Agrochemical-Structural-Families) | 198 |
 
-All 21 catalog entries were marked `MIGRATED` and model-eligible at the time of
-this check. Dataset 23 contains 17 cross-kingdom assay targets; dataset 31 contains
-categorical microsomal-clearance annotations. Dataset availability and model
-publication are separate: a dataset or model definition does not guarantee an
-approved predictor for every target. The
+**Agrochemical structural families** groups pesticide ingredients by five
+structural motifs. The [dataset](https://molclass.chemgrid.org/api/v1/model-datasets/93)
+is live. Its classifier requires human approval before it can appear in the
+prediction selector. The labels describe chemical structure and cannot establish
+pesticide efficacy, safety or approved use.
+
+Dataset 23 contains 17 cross-kingdom assay targets. Dataset 31 contains
+categorical microsomal-clearance annotations. The
 [published-model API](https://molclass.chemgrid.org/api/v3/models?limit=100)
 returned **21 published models** at the same check.
 
@@ -180,7 +184,7 @@ outcomes and current metadata, and the
 [model tab](https://molclass.chemgrid.org/search?tab=models) for models currently
 available for prediction. The wiki's
 [current dataset catalog](https://github.com/jwildenhain/molclass/wiki/Current-Datasets)
-describes all 21 datasets, their target labels, class counts, and available
+describes all 22 datasets, their target labels, class counts, and available
 literature references. Benchmark datasets
 mentioned in project news are not necessarily hosted datasets.
 
