@@ -29,6 +29,11 @@ public class MurckoScaffoldCoreTest {
     private static final IChemObjectBuilder BUILDER = DefaultChemObjectBuilder.getInstance();
     private final MurckoScaffoldCore core = new MurckoScaffoldCore("molclass_v3");
 
+    @Test(expected = IllegalArgumentException.class)
+    public void unsafeSchemaIdentifierIsRejected() {
+        new MurckoScaffoldCore("molclass_v3`; DROP TABLE molecule; --");
+    }
+
     @Test
     public void differentlySubstitutedBenzenesShareTheSameScaffold() throws Exception {
         // This is the whole point of a Murcko scaffold: unrelated substituents on the same

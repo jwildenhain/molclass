@@ -104,15 +104,23 @@ def queue_molecule_predict(
         client_ip = _client_ip(http_request)
 
         if api_key_id is None:
-            # The upsert locks one (UTC date, IP) row, so simultaneous requests
-            # cannot all observe the same pre-limit COUNT and overrun the quota.
+            # Ensure the row exists, then increment it under the same transaction.
+            # INSERT IGNORE avoids MariaDB requiring UPDATE privilege on key columns
+            # while the following UPDATE remains scoped to the two mutable columns.
+            # Concurrent callers serialize on the same (UTC date, IP) primary key.
             db.execute(
                 text(
-                    "INSERT INTO molecule_submission_quota"
+                    "INSERT IGNORE INTO molecule_submission_quota"
                     " (quota_date,client_ip,submission_count,updated_at)"
-                    " VALUES (UTC_DATE(),:client_ip,1,UTC_TIMESTAMP(6))"
-                    " ON DUPLICATE KEY UPDATE"
-                    " submission_count=submission_count+1,updated_at=UTC_TIMESTAMP(6)"
+                    " VALUES (UTC_DATE(),:client_ip,0,UTC_TIMESTAMP(6))"
+                ),
+                {"client_ip": client_ip},
+            )
+            db.execute(
+                text(
+                    "UPDATE molecule_submission_quota"
+                    " SET submission_count=submission_count+1,updated_at=UTC_TIMESTAMP(6)"
+                    " WHERE quota_date=UTC_DATE() AND client_ip=:client_ip"
                 ),
                 {"client_ip": client_ip},
             )

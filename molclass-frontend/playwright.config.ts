@@ -13,6 +13,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const PORT = Number(process.env.PORT ?? 3100);
 const BASE_URL = process.env.BASE_URL ?? `http://localhost:${PORT}`;
+const cardApiUrl = 'http://127.0.0.1:3102';
 
 export default defineConfig({
   testDir: './tests',
@@ -73,17 +74,16 @@ export default defineConfig({
     // },
   ],
 
-  /* Run your local dev server before starting the tests */
-  webServer: {
+  // An explicit BASE_URL points to an externally managed app.
+  webServer: process.env.BASE_URL ? undefined : [{
+    // Browser route mocks cannot intercept server-side molecule card requests.
+    command: 'node tests/server/molecule-cards.mjs',
+    url: `${cardApiUrl}/health`,
+    reuseExistingServer: false,
+  }, {
     command: 'npm run dev',
     url: BASE_URL,
-    reuseExistingServer: true,
-    /*
-     * The suite runs on its own port so it never fights a dev server the
-     * developer already has on the default 3000. `next dev` reads PORT itself.
-     * Override with PORT, or point the suite at an already-running instance
-     * with BASE_URL.
-     */
-    env: { PORT: String(PORT) },
-  },
+    reuseExistingServer: false,
+    env: { PORT: String(PORT), MOLECULE_CARD_API_URL: cardApiUrl },
+  }],
 });

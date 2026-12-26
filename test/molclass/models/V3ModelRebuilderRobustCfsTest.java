@@ -113,7 +113,7 @@ public class V3ModelRebuilderRobustCfsTest {
     }
 
     @Test
-    public void cfsOptionsRemainStockAndActivationIsOnly103And104()
+    public void cfsOptionsRemainStockAndRobustActivationCoversNominalDefinitions()
             throws Exception {
         CfsSubsetEval stock = new CfsSubsetEval();
         RobustCfsSubsetEval robust = new RobustCfsSubsetEval();
@@ -123,7 +123,7 @@ public class V3ModelRebuilderRobustCfsTest {
         robust.setOptions(configured.clone());
         assertArrayEquals(stock.getOptions(), robust.getOptions());
 
-        for (long definitionId : new long[]{103L, 104L}) {
+        for (long definitionId : new long[]{0L, 20L, 102L, 103L, 104L, 105L, 215L, 216L}) {
             for (int threads : THREAD_COUNTS) {
                 V3ModelRebuilder.FeatureSelection selection =
                         V3ModelRebuilder.featureSelectionForModel(
@@ -147,16 +147,6 @@ public class V3ModelRebuilderRobustCfsTest {
             }
         }
 
-        for (long definitionId : new long[]{0L, 102L, 105L}) {
-            V3ModelRebuilder.FeatureSelection selection =
-                    V3ModelRebuilder.featureSelectionForModel(
-                            definitionId, "CfsSubsetEval", 8, true);
-            assertEquals(CfsSubsetEval.class, selection.evaluator().getClass());
-            assertEquals(1,
-                    ((GreedyStepwise) selection.search()).getNumExecutionSlots());
-            assertFalse(selection.manifestJson().contains(
-                    "evaluationDiscretizerOptions"));
-        }
         V3ModelRebuilder.FeatureSelection definition19 =
                 V3ModelRebuilder.featureSelectionForModel(
                         19L, "CfsSubsetEval", 8, true);
@@ -166,7 +156,7 @@ public class V3ModelRebuilderRobustCfsTest {
 
         assertThrows(UnsupportedOperationException.class,
                 () -> V3ModelRebuilder.featureSelectionForModel(
-                        103L, "CfsSubsetEval", 8, false));
+                        215L, "CfsSubsetEval", 8, false));
         assertThrows(IllegalArgumentException.class,
                 () -> V3ModelRebuilder.featureSelectionForModel(
                         104L, "CfsSubsetEval", 0, true));

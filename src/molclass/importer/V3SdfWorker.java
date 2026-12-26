@@ -32,6 +32,9 @@ public final class V3SdfWorker {
     private static final String LOCK_NAME = "molclass_v3_sdf_worker";
     private static final long MAX_ANALYSIS_JSON_BYTES = 32L * 1024 * 1024;
 
+    private static volatile boolean shutdownRequested;
+    private static volatile boolean workerRunning;
+
     private final Config config;
     private final String workerId;
 
@@ -43,9 +46,25 @@ public final class V3SdfWorker {
     }
 
     public static void main(String[] args) {
+        Thread workerThread = Thread.currentThread();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            shutdownRequested = true;
+            if (!workerRunning) return;
+            System.err.println("Shutdown requested; finishing the current job (up to 45 seconds).");
+            try {
+                workerThread.join(45_000);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }, "worker-graceful-shutdown"));
         try {
             Config config = Config.parse(args);
-            new V3SdfWorker(config).run();
+            workerRunning = true;
+            try {
+                new V3SdfWorker(config).run();
+            } finally {
+                workerRunning = false;
+            }
         } catch (IllegalArgumentException exception) {
             System.err.println("Configuration error: " + exception.getMessage());
             System.exit(2);
@@ -66,8 +85,10 @@ public final class V3SdfWorker {
             V3SdfImporter.recoverExpired(config.jdbcUrl, config.dbUser, config.dbPassword,
                     config.schema);
             do {
+                if (shutdownRequested) return;
                 Claim claim = claim();
                 if (claim == null) {
+                    if (shutdownRequested) return;
                     boolean imported = V3SdfImporter.runOne(
                             config.jdbcUrl, config.dbUser, config.dbPassword, config.schema,
                             root, workerId, config.leaseSeconds);
@@ -83,7 +104,7 @@ public final class V3SdfWorker {
                     continue;
                 }
                 process(root, claim);
-            } while (!config.once);
+            } while (!config.once && !shutdownRequested);
         }
     }
 

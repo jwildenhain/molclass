@@ -61,9 +61,11 @@ public class V3ModelRebuilderParallelCfsTest {
         V3ModelRebuilder.FeatureSelection other =
                 V3ModelRebuilder.featureSelectionForModel(
                         20L, "CfsSubsetEval", 8, true);
-        assertEquals(1,
+        assertEquals(RobustCfsSubsetEval.class, other.evaluator().getClass());
+        assertEquals(8,
                 ((GreedyStepwise) other.search()).getNumExecutionSlots());
-        assertEquals("CFS_SUBSET_GREEDY_V1", other.contractVersion());
+        assertEquals(V3ModelRebuilder.ROBUST_CFS_CONTRACT,
+                other.contractVersion());
 
         assertThrows(IllegalArgumentException.class,
                 () -> V3ModelRebuilder.featureSelectionForModel(

@@ -57,10 +57,10 @@ Two separate MySQL accounts back the local service. Neither is created by hand.
 
 | Account | Provisioned by | Privileges |
 | --- | --- | --- |
-| `molclass_api` | `sudo tools/setup-local-api-account.sh` | `SELECT` on `molclass_v3.*`, `INSERT` on the seven tables the API writes |
+| `molclass_api` | `sudo tools/setup-local-api-account.sh` | `SELECT` on `molclass_v3.*`, `INSERT` on API write tables, and column-scoped `UPDATE` on the atomic submission counter only |
 | `molclass_model_approver` | `sudo tools/setup-local-model-approver.sh` | Six table reads, `INSERT` on `model_approval` and `audit_event`, `UPDATE` on `model_build` and `model_definition` |
 
-The v3 API contains no `UPDATE` or `DELETE` statement, so `molclass_api` is granted no update or delete privilege anywhere in the schema. The separation is therefore enforced by the database rather than by convention: the ordinary service account structurally cannot approve, publish, reject, or supersede a build, even if the application layer were compromised. Only the canonical Java transaction, running as the approver account, can change model lifecycle state.
+The v3 API has no model-lifecycle `UPDATE` or `DELETE` statement. `molclass_api` receives no delete privilege and no update privilege on lifecycle tables; its sole update grant is limited to `molecule_submission_quota.submission_count` and `updated_at` for the atomic daily counter. The separation is therefore enforced by the database rather than by convention: the ordinary service account structurally cannot approve, publish, reject, or supersede a build, even if the application layer were compromised. Only the canonical Java transaction, running as the approver account, can change model lifecycle state.
 
 Each script writes its credential to an untracked `0600` file under `~/.config/molclass/` and regenerates nothing if a valid credential is already present, so both are safe to re-run.
 

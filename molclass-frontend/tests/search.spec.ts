@@ -100,6 +100,8 @@ test("a delayed search response cannot restore a cleared molecule", async ({ pag
   });
   try {
     await page.goto("/search?smiles=CCO&scaffold=CC&molecules=4711");
+    // This client-only preview confirms hydration before testing the delayed fetch.
+    await expect(page.getByRole("heading", { name: "Structures from ChemGrid" })).toBeVisible();
     const request = page.waitForRequest(routes.moleculeSearch);
     await page.getByRole("button", { name: "Search registry", exact: true }).click();
     await request;
@@ -125,4 +127,15 @@ test("starts a fresh search from the prediction view without linked molecule par
   await expect(page).toHaveURL(/\/search$/);
   await expect(page.getByRole("textbox", { name: "Molecule search" })).toHaveValue("");
   await expect(page.getByRole("heading", { name: "Structures from ChemGrid" })).toHaveCount(0);
+});
+
+test("registry results have named selections and link to the matching card", async ({ page }) => {
+  await page.goto("/search?smiles=CCO");
+  await expect(page.getByRole("heading", { name: "Structures from ChemGrid" })).toBeVisible();
+  await page.getByRole("button", { name: "Search registry", exact: true }).click();
+  const result = page.getByRole("article").filter({ hasText: "Caffeine" });
+  await expect(result.getByRole("checkbox", { name: "Select molecule 4711: Caffeine" })).not.toBeChecked();
+  await result.getByRole("link", { name: "View molecule card" }).click();
+  await expect(page).toHaveURL(/\/molecules\/4711$/);
+  await expect(page.getByRole("heading", { name: "Caffeine", exact: true })).toBeVisible();
 });

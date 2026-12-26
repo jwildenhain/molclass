@@ -8,7 +8,9 @@ set -euo pipefail
 # Distinct from molclass_api (read-mostly), molclass_model_approver (publish/
 # approve/reject only), and molclass_model_worker (V3ModelRebuilder). The feature
 # generator computes and stores CDK descriptors/fingerprints for molecules and
-# links feature-profile components -- a different write surface again.
+# creates, links, then seals append-only feature-profile versions -- a different
+# write surface again. INSERT on feature_profile is required when a sealed
+# contract must be superseded rather than mutated.
 #
 # One deliberate deviation from every other account script here: this is the
 # first account in this project that receives DELETE, and only on exactly one
@@ -59,7 +61,7 @@ fi
 # appear in update_tables below).
 insert_tables=(
     job job_event descriptor_generation descriptor_schema fingerprint_definition
-    feature_profile_component molecule_descriptor_vector molecule_fingerprint
+    feature_profile feature_profile_component molecule_descriptor_vector molecule_fingerprint
     scaffold_definition molecule_scaffold
 )
 update_tables=(

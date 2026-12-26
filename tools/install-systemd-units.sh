@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Installs the four MolClass services as systemd *user* units.
+# Installs the six MolClass services as systemd *user* units.
 #
 # User units are used deliberately: they need no root, they run as the account
 # that already owns the repository and the 0600 credential files in
@@ -12,7 +12,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 unit_source="$repo_root/tools/systemd"
 unit_target="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-units=(molclass-api.service molclass-predictor.service molclass-frontend.service molclass-frontend-lan.service)
+units=(molclass-api.service molclass-predictor.service molclass-sdf-worker.service molclass-molecule-worker.service molclass-frontend.service molclass-frontend-lan.service)
 
 if [[ "$EUID" -eq 0 ]]; then
     printf 'Run this as your normal user, not root: these are systemd --user units.\n' >&2
@@ -20,14 +20,23 @@ if [[ "$EUID" -eq 0 ]]; then
 fi
 
 missing=0
-for credential in api.env; do
+for credential in api.env import-worker.env molecule-worker.env; do
     if [[ ! -f "$HOME/.config/molclass/$credential" ]]; then
-        printf 'Missing %s. Run: sudo %s/tools/setup-local-api-account.sh\n' \
-            "$HOME/.config/molclass/$credential" "$repo_root" >&2
+        setup_script=setup-local-api-account.sh
+        [[ "$credential" == import-worker.env ]] && setup_script=setup-local-import-worker-account.sh
+        [[ "$credential" == molecule-worker.env ]] && setup_script=setup-local-molecule-worker-account.sh
+        printf 'Missing %s. Run: sudo %s/tools/%s\n' \
+            "$HOME/.config/molclass/$credential" "$repo_root" "$setup_script" >&2
         missing=1
     fi
 done
 [[ "$missing" -eq 0 ]] || exit 1
+
+if ! compgen -G "$repo_root/build/libs/MolClass-*.jar" >/dev/null \
+        || [[ ! -s "$repo_root/build/runtime-classpath.txt" ]]; then
+    printf 'Missing Java worker artifacts. Run: %s/gradlew jar runtimeClasspathFile\n' "$repo_root" >&2
+    exit 1
+fi
 
 if [[ ! -f "$repo_root/molclass-frontend/.next/standalone/server.js" ]]; then
     printf 'No standalone frontend build found. Run: %s/tools/build-frontend.sh\n' "$repo_root" >&2
@@ -81,6 +90,8 @@ cat <<NOTE
 Next steps
 ----------
 Follow logs:      journalctl --user -u molclass-predictor -f
+Worker logs:      journalctl --user -u molclass-molecule-worker -f
+SDF worker logs:  journalctl --user -u molclass-sdf-worker -f
 Restart one:      systemctl --user restart molclass-api
 Rebuild frontend: $repo_root/tools/build-frontend.sh && systemctl --user restart molclass-frontend
 

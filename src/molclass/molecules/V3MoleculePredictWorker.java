@@ -45,6 +45,9 @@ public final class V3MoleculePredictWorker {
     private static final String JOB_TYPE = "MOLECULE_PREDICT_REQUEST";
     private static final String LOCK_NAME = "molclass_v3_molecule_predict_worker";
 
+    private static volatile boolean shutdownRequested;
+    private static volatile boolean workerRunning;
+
     private final Config config;
     private final String workerId;
     private final HttpClient http;
@@ -58,9 +61,25 @@ public final class V3MoleculePredictWorker {
     }
 
     public static void main(String[] args) {
+        Thread workerThread = Thread.currentThread();
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            shutdownRequested = true;
+            if (!workerRunning) return;
+            System.err.println("Shutdown requested; finishing the current job (up to 45 seconds).");
+            try {
+                workerThread.join(45_000);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }, "worker-graceful-shutdown"));
         try {
             Config config = Config.parse(args);
-            new V3MoleculePredictWorker(config).run();
+            workerRunning = true;
+            try {
+                new V3MoleculePredictWorker(config).run();
+            } finally {
+                workerRunning = false;
+            }
         } catch (IllegalArgumentException exception) {
             System.err.println("Configuration error: " + exception.getMessage());
             System.exit(2);
@@ -77,6 +96,7 @@ public final class V3MoleculePredictWorker {
             }
             recoverExpiredJobs();
             do {
+                if (shutdownRequested) return;
                 Claim claim = claim();
                 if (claim == null) {
                     if (config.once) return;
@@ -85,7 +105,7 @@ public final class V3MoleculePredictWorker {
                     continue;
                 }
                 process(claim);
-            } while (!config.once);
+            } while (!config.once && !shutdownRequested);
         }
     }
 

@@ -10,6 +10,7 @@ from app.v3_uploads import router as v3_upload_router
 from app.v3_models import router as v3_model_router
 from app.v3_datasets import router as v3_dataset_router
 from app.v3_molecules import router as v3_molecules_router
+from app.public_molecules import router as public_molecules_router
 from app.config import settings
 from app.schemas import (
     Dataset, ModelSummary, ModelDetail, CompoundIdResponse, ModelFingerprint,
@@ -37,6 +38,7 @@ app.include_router(v3_upload_router)
 app.include_router(v3_model_router)
 app.include_router(v3_dataset_router)
 app.include_router(v3_molecules_router)
+app.include_router(public_molecules_router)
 
 def _is_data_intake_route(method: str, path: str) -> bool:
     # Blocks growing the training corpus (uploads, import triggers, new model

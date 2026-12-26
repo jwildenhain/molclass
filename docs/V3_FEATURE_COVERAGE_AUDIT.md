@@ -1,144 +1,31 @@
-# MolClass v3 CDK feature coverage audit
+# MolClass v3 Feature Contract Coverage Audit
 
-Audit date: 2026-08-17  
-Target schema: `molclass_v3`  
-Result: PASS for every molecule currently referenced by a model definition.
+Generated: `2026-10-24T23:43:05.577616176Z`
 
-## Scope and safety
+Schema: `molclass_v3`
 
-This audit used only `SELECT` statements and `information_schema` metadata. It did not
-run feature generation, model rebuilding, artifact reads, DDL, DML, model approval, or
-source-control commands.
+- Builds with an exact build-time contract snapshot: 6
+- Earlier builds explicitly marked `LEGACY_NOT_CAPTURED`: 310
 
-Feature payload columns were not selected. Coverage was established from row identity,
-status, error metadata, and SHA-256 metadata.
+| Profile | ID | Version | State | Raw features | Ready / required | Failed | Missing | Contract SHA-256 | Definitions | Complete | Published | Superseded by |
+|---|---:|---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|
+| ALL | 3 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 3856 | n/a / n/a | n/a | n/a | `7776A5C8A68CBFBE16FB3EAA70D9556629B7BFD5774E36CC63692A6B8F5C4C25` | 19 | 0 | 2 | 16 |
+| ALL | 16 | `v3-cdk-2.12-1-fbbe9a3198ee` | READY_WITH_EXCLUSIONS | 3856 | 164170 / 164176 | 6 | 0 | `FBBE9A3198EE122377A3C3D963B706913BAC01B8CAC616360A8F1186FACA2EC9` | 4 | 0 | 0 | n/a |
+| CDK | 7 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 454 | n/a / n/a | n/a | n/a | `39C3FB6594D49B9DCFE7E5E322EA3B6C2006FF254896F92302DB859F33BE8223` | 98 | 0 | 2 | 10 |
+| CDK | 10 | `v3-cdk-2.12-1-939ac1b914c4` | READY_WITH_EXCLUSIONS | 454 | 164170 / 164176 | 6 | 0 | `939AC1B914C491367721E114B10FC69DFF099E9FD39AABA72C07366887BD451F` | 0 | 0 | 0 | n/a |
+| EXT | 2 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 1024 | n/a / n/a | n/a | n/a | `2A76A962B90426D37EE370C3A4B7C715F2765066DB770A2FA55C1750A2CD3978` | 2 | 0 | 0 | 13 |
+| EXT | 13 | `v3-cdk-2.12-1-e5131ba94fde` | READY_WITH_EXCLUSIONS | 1024 | 164170 / 164176 | 6 | 0 | `E5131BA94FDEFA6B3D371B417D5D4D500D192B2FD35B512B762E3164845D04F1` | 0 | 0 | 0 | n/a |
+| EXTGO | 5 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 2048 | n/a / n/a | n/a | n/a | `EE4B821AD65EA3ED240417D030EC7B48CF45514E442F8C085AD8A3CFB7178B8D` | 2 | 0 | 1 | 15 |
+| EXTGO | 15 | `v3-cdk-2.12-1-422ee14163dd` | READY_WITH_EXCLUSIONS | 2048 | 164170 / 164176 | 6 | 0 | `422EE14163DD9EFA5EC21FA86EB7DC28751D4AFD139B776D19FCC81259AB9655` | 0 | 0 | 0 | n/a |
+| JUMBO | 6 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 8716 | n/a / n/a | n/a | n/a | `D4802677AF410F5F9538FA725EECB012114F620BA3C8BD41FA15AF4F721A8985` | 47 | 0 | 2 | 18 |
+| JUMBO | 18 | `v3-cdk-2.12-1-c44a729e0c2a` | READY_WITH_EXCLUSIONS | 8716 | 164170 / 164176 | 6 | 0 | `C44A729E0C2ADE3061D86B934C92C84A7C971D88EC994D24F2D7576E5A831A88` | 0 | 0 | 0 | n/a |
+| KR | 4 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 4860 | n/a / n/a | n/a | n/a | `CF5D210C82161B9E54A1DDEDBB4906268B5A05186F9378FC82692693EC1BC1AD` | 3 | 0 | 1 | 14 |
+| KR | 14 | `v3-cdk-2.12-1-3ff3e112499d` | READY_WITH_EXCLUSIONS | 4860 | 164170 / 164176 | 6 | 0 | `3FF3E112499DCDFB8B4A4FF7733E8ABDBD33A1371CEDD48B6D5A0AA0EE217133` | 0 | 0 | 0 | n/a |
+| MACCS | 9 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 166 | n/a / n/a | n/a | n/a | `2CDDBA8F129F39263BF158755F3B1416DDC4BBAE4294445BDFE51703F74C8CA8` | 2 | 0 | 0 | 11 |
+| MACCS | 11 | `v3-cdk-2.12-1-8ca96889ed28` | READY_WITH_EXCLUSIONS | 166 | 164170 / 164176 | 6 | 0 | `8CA96889ED28B23614BC8E3C9A8386C7FF35571F638852864B9B6A6D4166CD93` | 0 | 0 | 0 | n/a |
+| MCAT | 1 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 6668 | n/a / n/a | n/a | n/a | `0C470893632D17B753C4A9789A77488AC7EE8404F1F4BC8F8F8BBE40C3CE32CE` | 36 | 0 | 8 | 17 |
+| MCAT | 17 | `v3-cdk-2.12-1-b959af68cc50` | READY_WITH_EXCLUSIONS | 6668 | 164170 / 164176 | 6 | 0 | `B959AF68CC50E424EA351F3DB2E6F8377FE93D441F41B5AF60DA92F9DD0E60EF` | 0 | 0 | 0 | n/a |
+| PubChem | 8 | `v3-cdk-2.12` | READY_WITH_EXCLUSIONS | 881 | n/a / n/a | n/a | n/a | `7A16A806DC48ACB6E2AC3F7DA0B17E64C545EF94E5FA5E080D22C2785AA6EE06` | 5 | 0 | 0 | 12 |
+| PubChem | 12 | `v3-cdk-2.12-1-4edf31fdd1ed` | READY_WITH_EXCLUSIONS | 881 | 164170 / 164176 | 6 | 0 | `4EDF31FDD1ED7AD2F0DE3AF4DEC4CB40523041D311772FA78FC21E00605B6082` | 0 | 0 | 0 | n/a |
 
-## Population reconciliation
-
-| Population | Count |
-| --- | ---: |
-| Model-eligible datasets | 88 |
-| Imported dataset records | 225,257 |
-| Failed or not-processed dataset records | 0 |
-| Distinct molecules in model-eligible datasets | 149,302 |
-| Distinct molecules referenced by at least one model definition | 92,054 |
-| Eligible molecules not referenced by a current definition | 57,248 |
-
-The 57,248 unreferenced molecules are not missing from an existing model profile. The
-feature store is demand-driven: they require generation only when a new model definition
-references their dataset/profile combination.
-
-## Normalization states
-
-| State | Molecules |
-| --- | ---: |
-| `MIGRATED_RAW` | 147,092 |
-| `MIGRATED_SMILES_FALLBACK` | 1,961 |
-| `IMPORTED_CDK_2_12` | 107 |
-| `FEATURE_FAILED` | 142 |
-| **Total** | **149,302** |
-
-The same 142 failed molecules have a `FAILED` row in the descriptor generation and in
-each of the seven fingerprint definitions. Error codes are present on every failed row.
-Successful rows have valid 32-byte SHA-256 metadata; failed rows intentionally have no
-payload hash. No fingerprint row reports fallback use.
-
-## Versioned definitions
-
-The active descriptor generation is:
-
-- Generation: `cdk-2.12-molecular-v1`
-- CDK: `2.12`
-- Implementation: `v3-feature-generator-1`
-- Status: `READY_WITH_EXCLUSIONS`
-- Successful rows: 91,912
-- Failed rows: 142
-
-Seven fingerprint definitions are present and all are `READY_WITH_EXCLUSIONS`:
-
-| ID | Code | Bits | Implementation |
-| ---: | --- | ---: | --- |
-| 1 | MACCS | 166 | `org.openscience.cdk.fingerprint.MACCSFingerprinter` |
-| 2 | PubChem | 881 | `org.openscience.cdk.fingerprint.PubchemFingerprinter` |
-| 3 | EXT | 1,024 | `org.openscience.cdk.fingerprint.ExtendedFingerprinter` |
-| 4 | SUB | 307 | `org.openscience.cdk.fingerprint.SubstructureFingerprinter` |
-| 5 | KR | 4,860 | `org.openscience.cdk.fingerprint.KlekotaRothFingerprinter` |
-| 6 | GOFP | 1,024 | `org.openscience.cdk.fingerprint.GraphOnlyFingerprinter` |
-| 7 | ESFP | 79 | `org.openscience.cdk.fingerprint.EStateFingerprinter` |
-
-Each fingerprint definition has 91,912 successful rows and the same 142 failed rows.
-
-## Profile component coverage
-
-All nine feature profiles are `READY_WITH_EXCLUSIONS`. For each row below, every
-required molecule has either a successful component row or a recorded failed row.
-`Missing` means no row existed at all.
-
-| Profile | Required molecules | Successful | Failed | Missing | Components |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| ALL | 33,701 | 33,700 | 1 | 0 | 5 |
-| CDK | 5,933 | 5,933 | 0 | 0 | 1 |
-| EXT | 2,043 | 2,043 | 0 | 0 | 1 |
-| EXTGO | 2,004 | 2,004 | 0 | 0 | 2 |
-| JUMBO | 23,958 | 23,819 | 139 | 0 | 6 |
-| KR | 13,544 | 13,544 | 0 | 0 | 1 |
-| MACCS | 2,791 | 2,790 | 1 | 0 | 1 |
-| MCAT | 50,684 | 50,616 | 68 | 0 | 5 |
-| PubChem | 15,248 | 15,246 | 2 | 0 | 1 |
-
-Counts are per profile, so failed counts overlap when the same failed molecule is used by
-multiple profiles. Every component within a profile has the same required/success/failed
-reconciliation.
-
-## Acceptance decision
-
-The current CDK feature regeneration gate passes for existing model definitions:
-
-- Every required descriptor/fingerprint component row exists.
-- Successful rows have valid hash metadata.
-- Failed rows have explicit errors rather than silent gaps.
-- Profile status communicates exclusions.
-- Model split and exclusion reconciliation is independently checked by
-  `auditV3Production`.
-
-This result does not claim that all model-eligible molecules are precomputed. Before adding
-a model definition that references one of the 57,248 currently unreferenced molecules,
-run feature generation for the selected profile and repeat this component-level
-reconciliation.
-
-## Authoritative query shape
-
-Coverage was calculated from distinct model requirements, not from total feature-table
-counts:
-
-```sql
-WITH required AS (
-  SELECT DISTINCT md.feature_profile_id, dm.molecule_id
-  FROM molclass_v3.model_definition md
-  JOIN molclass_v3.dataset_molecule dm ON dm.dataset_id = md.dataset_id
-)
-SELECT fp.profile_code,
-       fpc.component_order,
-       COUNT(*) AS required_count,
-       SUM(CASE WHEN COALESCE(mdv.status, mf.status)
-                    IN ('SUCCEEDED', 'SUCCEEDED_WITH_MISSING')
-                THEN 1 ELSE 0 END) AS succeeded_count,
-       SUM(CASE WHEN COALESCE(mdv.status, mf.status) = 'FAILED'
-                THEN 1 ELSE 0 END) AS failed_count,
-       SUM(mdv.molecule_id IS NULL AND mf.molecule_id IS NULL) AS missing_count
-FROM required r
-JOIN molclass_v3.feature_profile fp
-  ON fp.feature_profile_id = r.feature_profile_id
-JOIN molclass_v3.feature_profile_component fpc
-  ON fpc.feature_profile_id = r.feature_profile_id
-LEFT JOIN molclass_v3.molecule_descriptor_vector mdv
-  ON fpc.descriptor_generation_id IS NOT NULL
- AND mdv.descriptor_generation_id = fpc.descriptor_generation_id
- AND mdv.molecule_id = r.molecule_id
-LEFT JOIN molclass_v3.molecule_fingerprint mf
-  ON fpc.fingerprint_definition_id IS NOT NULL
- AND mf.fingerprint_definition_id = fpc.fingerprint_definition_id
- AND mf.molecule_id = r.molecule_id
-GROUP BY fp.profile_code, fpc.component_order
-ORDER BY fp.profile_code, fpc.component_order;
-```
+A `READY_WITH_EXCLUSIONS` profile is executable, but failed molecules remain excluded with persisted provenance. Null coverage means the immutable-contract migration was applied but that revision has not yet passed through the profile-specific readiness calculation.

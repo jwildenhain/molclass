@@ -144,10 +144,15 @@ def client():
         finally:
             session.close()
 
+    previous_legacy_api_enabled = settings.legacy_api_enabled
+    settings.legacy_api_enabled = True
     app.dependency_overrides[get_db] = _override_get_db
-    with TestClient(app) as c:
-        yield c
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as c:
+            yield c
+    finally:
+        app.dependency_overrides.clear()
+        settings.legacy_api_enabled = previous_legacy_api_enabled
 
 # ----------------------------------------------------------------------
 # Helper payloads
@@ -217,6 +222,7 @@ class _FakeMoleculePredictSession:
         self.api_key_row = api_key_row
         self.submissions_today = submissions_today
         self.client_ips = []
+        self.statements = []
 
     def begin(self):
         return self
@@ -229,6 +235,7 @@ class _FakeMoleculePredictSession:
 
     def execute(self, sql, params=None, *_args, **_kwargs):
         sql_text = str(sql).strip().lower()
+        self.statements.append(sql_text)
         if isinstance(params, dict) and isinstance(params.get("client_ip"), bytes):
             self.client_ips.append(params["client_ip"])
         if sql_text.startswith("select api_key_id"):
@@ -265,6 +272,29 @@ def test_data_intake_disabled_does_not_block_prediction(client: TestClient, monk
 
     assert response.status_code == status.HTTP_202_ACCEPTED
     assert response.json() == {"jobId": 4242, "status": "QUEUED"}
+
+
+def test_anonymous_quota_uses_insert_ignore_and_column_scoped_update(client: TestClient):
+    session = _FakeMoleculePredictSession()
+    key = _override_molecule_predict_db(session)
+    try:
+        response = client.post(
+            "/api/v1/molecules/predict",
+            json={"smiles": "CCO", "model_definition_id": 1},
+        )
+    finally:
+        app.dependency_overrides.pop(key, None)
+
+    assert response.status_code == status.HTTP_202_ACCEPTED
+    assert any(
+        statement.startswith("insert ignore into molecule_submission_quota")
+        for statement in session.statements
+    )
+    assert any(
+        statement.startswith("update molecule_submission_quota")
+        for statement in session.statements
+    )
+    assert all("on duplicate key update" not in statement for statement in session.statements)
 
 
 def test_predict_without_model_id_requires_api_key(client: TestClient):

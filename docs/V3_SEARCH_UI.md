@@ -201,3 +201,12 @@ backend change was needed, only the frontend poll and a progress bar / terminal-
   (`html/molclass/api/app/v3_datasets.py`), accepting `name` and/or `description`; both are
   optional and at least one must be present, `name` is trimmed and rejected if empty after
   trimming, and a missing dataset returns `404 DATASET_NOT_FOUND`.
+
+## Public molecule cards
+
+Registry result rows link to server-rendered `/molecules/{id}` cards. The public
+`/molecules` directory, canonical metadata, and root-level sitemap shards make
+these pages discoverable independently of interactive search. Cards show stored
+properties, source registrations, and saved predictions, and link back to the
+existing missing-model workflow. See [public molecule cards](MOLECULE_CARDS.md)
+for API contracts, indexing behavior, tests, and deployment details.

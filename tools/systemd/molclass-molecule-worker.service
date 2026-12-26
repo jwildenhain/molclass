@@ -1,0 +1,30 @@
+[Unit]
+Description=MolClass queued molecule prediction worker
+Documentation=file:///mnt/wdc_store/gitlab/molclass/docs/V3_ADHOC_PREDICTION.md
+After=network-online.target molclass-predictor.service
+Wants=network-online.target molclass-predictor.service
+
+[Service]
+Type=exec
+WorkingDirectory=/mnt/wdc_store/gitlab/molclass
+
+# Dedicated least-privilege queue-worker credentials. This account can claim
+# molecule jobs and store predictions but cannot approve or publish models.
+EnvironmentFile=%h/.config/molclass/molecule-worker.env
+Environment=MOLCLASS_PREDICTOR_URL=http://127.0.0.1:8182
+
+ExecStart=/mnt/wdc_store/gitlab/molclass/tools/run_v3_worker.sh molecule --poll-seconds 3 --lease-seconds 120
+
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=molclass-molecule-worker
+
+[Install]
+WantedBy=default.target
