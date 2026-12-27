@@ -19,6 +19,7 @@ Environment=MOLCLASS_API_ADDRESS=127.0.0.1
 Environment=MOLCLASS_API_PORT=8100
 Environment=MOLCLASS_LEGACY_API_ENABLED=false
 Environment=MOLCLASS_REPO_ROOT=/mnt/wdc_store/gitlab/molclass
+Environment=MOLCLASS_UPLOAD_ROOT=/mnt/wdc_store/gitlab/molclass/uploads/v3
 
 # systemd --user gives this service a minimal PATH (no .bashrc/.profile is
 # sourced), so plain `python3` resolves to /usr/bin/python3, which does not

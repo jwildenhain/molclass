@@ -29,19 +29,23 @@ public class V3ProductionAuditTest {
     }
 
     @Test
-    public void supersededBuildRequiresOneLifecycleRecordAndNoApproval() {
+    public void supersededBuildAcceptsExplicitOrLegacyApprovedLifecycle() {
         assertFalse(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "SUPERSEDED", 0, 1));
+                "SUPERSEDED", 0, 0, 1));
+        assertFalse(V3ProductionAudit.violatesSupersededLifecycleContract(
+                "SUPERSEDED", 1, 0, 0));
 
         assertTrue(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "SUPERSEDED", 1, 1));
+                "SUPERSEDED", 1, 0, 1));
         assertTrue(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "SUPERSEDED", 0, 0));
+                "SUPERSEDED", 0, 0, 0));
         assertTrue(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "SUPERSEDED", 0, 2));
+                "SUPERSEDED", 0, 0, 2));
         assertTrue(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "PUBLISHED", 1, 1));
+                "SUPERSEDED", 1, 1, 0));
+        assertTrue(V3ProductionAudit.violatesSupersededLifecycleContract(
+                "PUBLISHED", 1, 0, 1));
         assertFalse(V3ProductionAudit.violatesSupersededLifecycleContract(
-                "PUBLISHED", 1, 0));
+                "PUBLISHED", 1, 0, 0));
     }
 }

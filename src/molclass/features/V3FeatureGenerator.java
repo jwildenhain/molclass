@@ -613,7 +613,7 @@ public final class V3FeatureGenerator {
                             .append(",\"schemaSha256\":").append(jsonString(hex(catalog.manifestHash())))
                             .append(",\"width\":").append(catalog.names().size())
                             .append(",\"transformation\":{\"kind\":\"descriptor-vector\","
-                                    + "\"missing\":\"weka-missing\"}}");
+                                    + "\"missing\":\"weka-missing\"}");
                 } else {
                     FingerprintDefinition definition = byCode.get(component);
                     json.append(",\"sourceType\":\"FINGERPRINT\",\"sourceCode\":")
@@ -625,7 +625,7 @@ public final class V3FeatureGenerator {
                             .append(",\"width\":").append(definition.size())
                             .append(",\"transformation\":{\"kind\":\"bit-vector\",\"prefix\":")
                             .append(jsonString(component + "_"))
-                            .append(",\"bitOrder\":\"lsb0\"}}");
+                            .append(",\"bitOrder\":\"lsb0\"}");
                 }
                 json.append('}');
             }
@@ -860,7 +860,7 @@ public final class V3FeatureGenerator {
                             + " current ON current.feature_profile_id=?"
                             + " SET prior.superseded_by_feature_profile_id=current.feature_profile_id"
                             + " WHERE prior.profile_code=current.profile_code"
-                            + " AND prior.feature_profile_id<>current.feature_profile_id"
+                            + " AND prior.feature_profile_id<current.feature_profile_id"
                             + " AND prior.superseded_by_feature_profile_id IS NULL";
                     try (PreparedStatement statement = write.prepareStatement(supersedeSql)) {
                         statement.setLong(1, profileId);
@@ -886,9 +886,10 @@ public final class V3FeatureGenerator {
                     + " AND mdv.status='FAILED') OR (fpc.fingerprint_definition_id IS NOT NULL"
                     + " AND mf.status='FAILED') THEN 1 ELSE 0 END) has_failed,"
                     + " MAX(CASE WHEN (fpc.descriptor_generation_id IS NOT NULL"
-                    + " AND COALESCE(mdv.status,'MISSING')<>'SUCCESS')"
+                    + " AND COALESCE(mdv.status,'MISSING')"
+                    + " NOT IN ('SUCCEEDED','SUCCEEDED_WITH_MISSING'))"
                     + " OR (fpc.fingerprint_definition_id IS NOT NULL"
-                    + " AND COALESCE(mf.status,'MISSING')<>'SUCCESS') THEN 1 ELSE 0 END) has_incomplete"
+                    + " AND COALESCE(mf.status,'MISSING')<>'SUCCEEDED') THEN 1 ELSE 0 END) has_incomplete"
                     + " FROM (" + eligible + ") eligible JOIN "
                     + table(config.targetSchema(), "feature_profile_component")
                     + " fpc ON fpc.feature_profile_id=? LEFT JOIN "

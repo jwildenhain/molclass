@@ -262,7 +262,7 @@ public final class V3ProductionAudit {
                     rejectedDecisionViolations++;
                 }
                 if (violatesSupersededLifecycleContract(
-                        status, rows.getLong(3), rows.getLong(5))) {
+                        status, rows.getLong(3), rows.getLong(4), rows.getLong(5))) {
                     supersededLifecycleViolations++;
                 }
             }
@@ -283,9 +283,13 @@ public final class V3ProductionAudit {
     }
 
     static boolean violatesSupersededLifecycleContract(
-            String status, long decisionCount, long supersessionCount) {
+            String status, long decisionCount, long rejectCount, long supersessionCount) {
         if ("SUPERSEDED".equals(status)) {
-            return decisionCount != 0 || supersessionCount != 1;
+            boolean legacyApprovedLifecycle = decisionCount == 1
+                    && rejectCount == 0 && supersessionCount == 0;
+            boolean explicitSupersessionLifecycle = decisionCount == 0
+                    && supersessionCount == 1;
+            return !legacyApprovedLifecycle && !explicitSupersessionLifecycle;
         }
         return supersessionCount != 0;
     }

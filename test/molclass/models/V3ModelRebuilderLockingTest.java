@@ -36,7 +36,7 @@ public class V3ModelRebuilderLockingTest {
     public void interruptedRecoveryStatementsAreAllDefinitionScoped() {
         List<String> statements = V3ModelRebuilder.interruptedRecoverySql("molclass_v3");
 
-        assertEquals(4, statements.size());
+        assertEquals(6, statements.size());
         for (String sql : statements) {
             assertTrue(sql, sql.contains("model_definition_id=?"));
             assertEquals(sql, 1, occurrences(sql, '?'));
@@ -66,6 +66,20 @@ public class V3ModelRebuilderLockingTest {
         assertEquals(
                 "model definition 47 is already active in another rebuild worker",
                 V3ModelRebuilder.activeDefinitionMessage(47));
+    }
+
+    @Test
+    public void modelJobHeartbeatRenewsOnlyTheOwnedRunningLease() {
+        String sql = V3ModelRebuilder.modelJobHeartbeatSql("molclass_v3");
+
+        assertTrue(sql, sql.contains("heartbeat_at=UTC_TIMESTAMP(6)"));
+        assertTrue(sql, sql.contains("lease_expires_at=TIMESTAMPADD(SECOND,?"));
+        assertTrue(sql, sql.contains("status='RUNNING'"));
+        assertTrue(sql, sql.contains("lease_owner=?"));
+        assertEquals(sql, 3, occurrences(sql, '?'));
+        assertEquals(300, V3ModelRebuilder.MODEL_JOB_LEASE_SECONDS);
+        assertTrue(V3ModelRebuilder.MODEL_JOB_HEARTBEAT_SECONDS
+                < V3ModelRebuilder.MODEL_JOB_LEASE_SECONDS);
     }
 
     private static int occurrences(String value, char expected) {

@@ -1,8 +1,18 @@
 # MolClass Production Implementation Plan
 
+## Execution checkpoint (2026-10-25)
+
+V14 and V12 are applied locally, the least-privilege API and feature-worker
+accounts are provisioned, and the supported SDF upload/import path has been
+exercised successfully. The invalid test uploads and their derived feature rows
+were removed transactionally. hERG Karim and Ames benchmark datasets are imported
+and featured; their four model definitions are either awaiting review, building,
+or queued. Production remains unchanged. See `docs/CLAUDE_HANDOVER.md` for the
+current build IDs, evidence, retained rollback backup, and next operational steps.
+
 Status: In progress
 
-Last updated: 2026-08-17
+Last updated: 2026-10-25
 
 Scope: SDF upload and import, database reliability, model building and description,
 prediction, molecule and structure search, frontend behavior, memory use, security,

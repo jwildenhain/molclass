@@ -24,6 +24,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,6 +70,8 @@ public final class V3ModelRebuilder {
             "CFS_SUBSET_GREEDY_WEKA_3_8_7_PARALLEL_CANDIDATES_V1";
     static final String STOCK_SMOTE_IMPLEMENTATION =
             "weka.filters.supervised.instance.SMOTE:1.0.3-revision-8108";
+    static final int MODEL_JOB_LEASE_SECONDS = 300;
+    static final int MODEL_JOB_HEARTBEAT_SECONDS = 60;
     private static final Pattern SAFE = Pattern.compile("[A-Za-z0-9_]+");
     private static final Pattern MANIFEST_NAME = Pattern.compile(
             "\\\"name\\\":\\\"((?:\\\\.|[^\\\"])*)\\\"");
@@ -281,7 +287,11 @@ public final class V3ModelRebuilder {
     }
 
     static boolean usesRobustCfs(long modelDefinitionId) {
-        return modelDefinitionId == 103L || modelDefinitionId == 104L;
+        // Definition 19 has a published, explicitly stock-Weka parallel CFS
+        // contract. Every other nominal-class CFS build uses numeric bin labels
+        // so Weka cannot reject otherwise valid cut points whose display ranges
+        // round to the same text.
+        return modelDefinitionId != PARALLEL_CFS_MODEL_DEFINITION_ID;
     }
 
     static FilteredClassifier commonTrainingPipeline(
@@ -358,12 +368,42 @@ public final class V3ModelRebuilder {
                 + " is already active in another rebuild worker";
     }
 
+    static String modelJobHeartbeatSql(String schema) {
+        return "UPDATE " + qualifiedTable(schema, "job")
+                + " SET heartbeat_at=UTC_TIMESTAMP(6),"
+                + "lease_expires_at=TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(6))"
+                + " WHERE job_id=? AND status='RUNNING' AND lease_owner=?";
+    }
+
     static List<String> interruptedRecoverySql(String schema) {
         String builds = qualifiedTable(schema, "model_build");
         String jobs = qualifiedTable(schema, "job");
         String definitions = qualifiedTable(schema, "model_definition");
         String audits = qualifiedTable(schema, "audit_event");
         return List.of(
+                "INSERT INTO " + audits
+                        + " (actor,action_code,entity_type,entity_id,event_details_json,created_at)"
+                        + " SELECT 'model-rebuild-worker','MODEL_JOB_RECONCILED','JOB',"
+                        + " CAST(j.job_id AS CHAR),JSON_OBJECT('modelBuildId',mb.model_build_id,"
+                        + " 'buildStatus',mb.status,'reason','terminal build had a RUNNING job'),NOW(6)"
+                        + " FROM " + jobs + " j JOIN " + builds + " mb ON mb.job_id=j.job_id"
+                        + " WHERE mb.model_definition_id=? AND j.status='RUNNING'"
+                        + " AND mb.status IN ('AWAITING_APPROVAL','PUBLISHED','REJECTED','SUPERSEDED',"
+                        + " 'REBUILD_FAILED','UNSUPPORTED_CONFIGURATION','INTERRUPTED')",
+                "UPDATE " + jobs + " j JOIN " + builds + " mb ON mb.job_id=j.job_id"
+                        + " SET j.status=CASE WHEN mb.status IN ('AWAITING_APPROVAL','PUBLISHED',"
+                        + " 'REJECTED','SUPERSEDED') THEN 'COMPLETED' ELSE 'FAILED' END,"
+                        + " j.runstep='COMPLETE',j.lease_owner=NULL,j.lease_expires_at=NULL,"
+                        + " j.error_code=CASE WHEN mb.status IN ('AWAITING_APPROVAL','PUBLISHED',"
+                        + " 'REJECTED','SUPERSEDED') THEN NULL ELSE COALESCE(mb.error_code,"
+                        + " 'TERMINAL_MODEL_BUILD') END,"
+                        + " j.error_message=CASE WHEN mb.status IN ('AWAITING_APPROVAL','PUBLISHED',"
+                        + " 'REJECTED','SUPERSEDED') THEN NULL ELSE COALESCE(mb.error_message,"
+                        + " 'terminal model build reconciled during worker startup') END,"
+                        + " j.finished_at=COALESCE(j.finished_at,mb.finished_at,NOW(6))"
+                        + " WHERE mb.model_definition_id=? AND j.status='RUNNING'"
+                        + " AND mb.status IN ('AWAITING_APPROVAL','PUBLISHED','REJECTED','SUPERSEDED',"
+                        + " 'REBUILD_FAILED','UNSUPPORTED_CONFIGURATION','INTERRUPTED')",
                 "INSERT INTO " + audits
                         + " (actor,action_code,entity_type,entity_id,event_details_json,created_at)"
                         + " SELECT 'model-rebuild-worker','MODEL_BUILD_INTERRUPTED','MODEL_BUILD',"
@@ -704,6 +744,8 @@ public final class V3ModelRebuilder {
         private final Connection write;
         private volatile Process activeChild;
         private volatile Long activeChildDefinitionId;
+        private final String leaseOwner = "model-rebuild:" + ProcessHandle.current().pid()
+                + ":" + Long.toUnsignedString(System.nanoTime());
 
         Worker(Config config, Connection read, Connection write) {
             this.config = config; this.read = read; this.write = write;
@@ -1044,6 +1086,28 @@ public final class V3ModelRebuilder {
 
         private void rebuild(Definition definition) throws Exception {
             BuildContext context = createBuild(definition);
+            ScheduledExecutorService heartbeatScheduler =
+                    Executors.newSingleThreadScheduledExecutor(runnable -> {
+                        Thread thread = new Thread(runnable,
+                                "model-rebuild-heartbeat-" + context.jobId);
+                        thread.setDaemon(true);
+                        return thread;
+                    });
+            ScheduledFuture<?> heartbeatTask = heartbeatScheduler.scheduleAtFixedRate(
+                    () -> {
+                        try {
+                            if (!renewLease(context.jobId)) {
+                                System.err.println("Model rebuild job " + context.jobId
+                                        + " no longer owns its database lease.");
+                            }
+                        } catch (Exception exception) {
+                            System.err.println("Heartbeat failed for model rebuild job "
+                                    + context.jobId + ": " + rootMessage(exception));
+                        }
+                    },
+                    MODEL_JOB_HEARTBEAT_SECONDS,
+                    MODEL_JOB_HEARTBEAT_SECONDS,
+                    TimeUnit.SECONDS);
             try {
                 runstep(context,"CONFIGURE");
                 List<Component> components = components(definition.featureProfileId);
@@ -1111,16 +1175,25 @@ public final class V3ModelRebuilder {
             } catch (Exception exception) {
                 failBuild(context, definition, "REBUILD_FAILED", exception);
                 System.err.println("Model " + definition.id + " failed: " + rootMessage(exception));
+            } finally {
+                heartbeatTask.cancel(true);
+                heartbeatScheduler.shutdownNow();
             }
         }
 
         private BuildContext createBuild(Definition definition) throws SQLException {
             long jobId;
             String jobSql = "INSERT INTO " + t("job")
-                    + " (job_type,status,runstep,priority,payload_json,available_at,attempt_count,maximum_attempts,created_at,started_at)"
-                    + " VALUES ('MODEL_REBUILD','RUNNING','PREPARE',0,?,NOW(6),1,1,NOW(6),NOW(6))";
+                    + " (job_type,status,runstep,priority,payload_json,lease_owner,"
+                    + "lease_expires_at,heartbeat_at,available_at,attempt_count,maximum_attempts,"
+                    + "created_at,started_at)"
+                    + " VALUES ('MODEL_REBUILD','RUNNING','PREPARE',0,?,?,"
+                    + "TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(6)),UTC_TIMESTAMP(6),"
+                    + "UTC_TIMESTAMP(6),1,1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))";
             try (PreparedStatement statement = write.prepareStatement(jobSql, Statement.RETURN_GENERATED_KEYS)) {
                 statement.setString(1, "{\"modelDefinitionId\":" + definition.id + "}");
+                statement.setString(2, leaseOwner);
+                statement.setInt(3, MODEL_JOB_LEASE_SECONDS);
                 statement.executeUpdate(); jobId = key(statement);
             }
             int generationNumber=1;Long parentBuildId=null;
@@ -1471,10 +1544,26 @@ public final class V3ModelRebuilder {
                 statement.setString(1,step);statement.setLong(2,context.buildId);statement.executeUpdate();
             }
             try(PreparedStatement statement=write.prepareStatement("UPDATE "+t("job")
-                    +" SET runstep=?,heartbeat_at=NOW(6) WHERE job_id=?")){
-                statement.setString(1,step);statement.setLong(2,context.jobId);statement.executeUpdate();
+                    +" SET runstep=?,heartbeat_at=UTC_TIMESTAMP(6),"
+                    +"lease_expires_at=TIMESTAMPADD(SECOND,?,UTC_TIMESTAMP(6))"
+                    +" WHERE job_id=? AND status='RUNNING' AND lease_owner=?")){
+                statement.setString(1,step);statement.setInt(2,MODEL_JOB_LEASE_SECONDS);
+                statement.setLong(3,context.jobId);statement.setString(4,leaseOwner);
+                if(statement.executeUpdate()!=1)throw new SQLException("model rebuild job lease was lost");
             }
             write.commit();
+        }
+
+        private boolean renewLease(long jobId)throws SQLException{
+            try(Connection connection=V3JdbcSession.configureUtc(DriverManager.getConnection(
+                        config.jdbcUrl,config.user,config.password));
+                PreparedStatement statement=connection.prepareStatement(
+                        modelJobHeartbeatSql(config.schema))){
+                statement.setInt(1,MODEL_JOB_LEASE_SECONDS);
+                statement.setLong(2,jobId);
+                statement.setString(3,leaseOwner);
+                return statement.executeUpdate()==1;
+            }
         }
 
         private void persistMembership(long buildId,PreparedData data)throws SQLException{
@@ -1544,18 +1633,30 @@ public final class V3ModelRebuilder {
         private void completeBuild(BuildContext c,Definition d,PreparedData x,String manifest)throws SQLException{
             try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_build")+" SET status='AWAITING_APPROVAL',runstep='COMPLETE',training_count=?,validation_count=?,holdout_count=?,excluded_count=?,build_manifest_json=?,manifest_sha256=?,finished_at=NOW(6) WHERE model_build_id=?")){
                 s.setLong(1,x.train.numInstances());s.setLong(2,x.validation.numInstances());s.setLong(3,x.holdout.numInstances());s.setLong(4,x.excluded.size());s.setString(5,manifest);s.setBytes(6,sha(manifest.getBytes(StandardCharsets.UTF_8)));s.setLong(7,c.buildId);s.executeUpdate();}
-            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_definition")+" SET status='AWAITING_APPROVAL' WHERE model_definition_id=?")){s.setLong(1,d.id);s.executeUpdate();}
+            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_definition")
+                    + " SET status=CASE WHEN published_model_build_id IS NULL"
+                    + " THEN 'AWAITING_APPROVAL' ELSE 'ACTIVE' END"
+                    + " WHERE model_definition_id=?")){s.setLong(1,d.id);s.executeUpdate();}
             finishJob(c.jobId,"COMPLETED",null,null);write.commit();
         }
         private void failBuild(BuildContext c,Definition d,String status,Exception e)throws SQLException{
             write.rollback();try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_build")+" SET status=?,runstep='FAILED',error_code=?,error_message=?,finished_at=NOW(6) WHERE model_build_id=?")){
                 s.setString(1,status);s.setString(2,e.getClass().getSimpleName());s.setString(3,limit(diagnostic(e),2048));s.setLong(4,c.buildId);s.executeUpdate();}
-            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_definition")+" SET status=? WHERE model_definition_id=?")){s.setString(1,status);s.setLong(2,d.id);s.executeUpdate();}
+            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("model_definition")
+                    + " SET status=CASE WHEN published_model_build_id IS NULL THEN ?"
+                    + " ELSE 'ACTIVE' END WHERE model_definition_id=?")){
+                s.setString(1,status);s.setLong(2,d.id);s.executeUpdate();}
             finishJob(c.jobId,"FAILED",e.getClass().getSimpleName(),diagnostic(e));write.commit();
         }
         private void finishJob(long id,String status,String code,String message)throws SQLException{
-            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("job")+" SET status=?,runstep='COMPLETE',error_code=?,error_message=?,finished_at=NOW(6) WHERE job_id=?")){
-                s.setString(1,status);nullable(s,2,code);nullable(s,3,limit(message,2048));s.setLong(4,id);s.executeUpdate();}
+            try(PreparedStatement s=write.prepareStatement("UPDATE "+t("job")
+                    +" SET status=?,runstep='COMPLETE',error_code=?,error_message=?,"
+                    +"heartbeat_at=UTC_TIMESTAMP(6),lease_owner=NULL,lease_expires_at=NULL,"
+                    +"finished_at=UTC_TIMESTAMP(6)"
+                    +" WHERE job_id=? AND status='RUNNING' AND lease_owner=?")){
+                s.setString(1,status);nullable(s,2,code);nullable(s,3,limit(message,2048));
+                s.setLong(4,id);s.setString(5,leaseOwner);
+                if(s.executeUpdate()!=1)throw new SQLException("model rebuild job lease was lost");}
         }
         private boolean acquireDefinitionLock(long modelDefinitionId) throws SQLException {
             try (PreparedStatement statement = write.prepareStatement("SELECT GET_LOCK(?,0)")) {

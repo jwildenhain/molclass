@@ -19,10 +19,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class MurckoScaffoldService {
 
-    @Value("${molclass.v3.schema:molclass_v3}")
-    private String schema;
+    private final String schema;
 
     private MurckoScaffoldCore core;
+
+    public MurckoScaffoldService(@Value("${molclass.v3.schema:molclass_v3}") String schema) {
+        this.schema = schema;
+    }
 
     private MurckoScaffoldCore core() {
         if (core == null) core = new MurckoScaffoldCore(schema);

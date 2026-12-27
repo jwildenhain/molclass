@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export default function DetailsPage() {
   return (
     <div className="max-w-4xl mx-auto mt-12 space-y-12">
@@ -33,7 +35,7 @@ export default function DetailsPage() {
               <li>Fixed a worker classpath bug where CDK&rsquo;s descriptor engine caused a partial-catalog corruption that had been producing systematically wrong feature vectors for CDK-based models. The worker&rsquo;s classpath is now generated from the same Gradle build.</li>
               <li>Hardened the prediction service by deduplicating overlapping CDK/Weka dependencies.</li>
               <li>Refactored the backend model loader from eagerly deserializing trained models into memory at startup to an on-demand, size-capped cache (four models by default) &mdash; an estimated 20&times; smaller resident model memory footprint at steady state.</li>
-              <li>Benchmarked against the Tox21 Data Challenge: a default RandomForest-on-JUMBO setup matches DeepTox, the competition&rsquo;s winning method (see <a href="/news" className="text-indigo-400 hover:underline">News</a>).</li>
+              <li>Benchmarked against the Tox21 Data Challenge: a default RandomForest-on-JUMBO setup matches DeepTox, the competition&rsquo;s winning method (see <Link href="/news" className="text-indigo-400 hover:underline">News</Link>).</li>
               <li>Consolidated structure and model search into a single interface with molecule thumbnails, multi-molecule batch prediction, and per-model AUC/F1 metrics.</li>
               <li>Added live progress reporting during SDF upload and import, replacing a static &ldquo;queued&rdquo; message with real record-by-record counts.</li>
             </ul>

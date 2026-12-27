@@ -6,7 +6,7 @@ const baseURL = `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: ['search.spec.ts', 'linked-structure.spec.ts', 'prediction-models.spec.ts', 'molecule-journey.spec.ts', 'model-review.spec.ts', 'model-creation-configure.spec.ts'],
+  testMatch: ['search.spec.ts', 'linked-structure.spec.ts', 'prediction-models.spec.ts', 'molecule-journey.spec.ts', 'model-review.spec.ts', 'model-creation-configure.spec.ts', 'molecule-cards.spec.ts'],
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
@@ -28,11 +28,15 @@ export default defineConfig({
     { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
     { name: 'mobile-webkit', use: { ...devices['iPhone 13'] } },
   ],
-  webServer: {
+  webServer: [{
+    command: "node tests/server/molecule-cards.mjs",
+    url: "http://127.0.0.1:3102/health",
+    reuseExistingServer: false,
+  }, {
     command: 'npm run build && node .next/standalone/server.js',
-    env: { PORT: String(port), HOSTNAME: '127.0.0.1' },
+    env: { PORT: String(port), HOSTNAME: '127.0.0.1', MOLECULE_CARD_API_URL: 'http://127.0.0.1:3102' },
     url: baseURL,
     reuseExistingServer: false,
     timeout: 180_000,
-  },
+  }],
 });

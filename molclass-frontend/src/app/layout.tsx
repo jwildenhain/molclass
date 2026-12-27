@@ -75,6 +75,7 @@ export default function RootLayout({
           
           {/* Footer */}
           <footer className="py-6 text-center text-muted-foreground text-sm border-t border-border mt-12 bg-muted/30">
+            <Link href="/molecules" className="mr-4 text-blue-600 hover:underline">Molecule directory</Link>
             &copy; {new Date().getFullYear()} MolClass Project. Modernized Interface.
           </footer>
         </ThemeProvider>

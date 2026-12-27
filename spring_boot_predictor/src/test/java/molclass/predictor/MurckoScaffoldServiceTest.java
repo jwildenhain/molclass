@@ -20,7 +20,7 @@ import org.openscience.cdk.tools.manipulator.AtomContainerManipulator;
  */
 class MurckoScaffoldServiceTest {
     private static final IChemObjectBuilder BUILDER = DefaultChemObjectBuilder.getInstance();
-    private final MurckoScaffoldService service = new MurckoScaffoldService();
+    private final MurckoScaffoldService service = new MurckoScaffoldService("molclass_v3");
 
     @Test
     void delegatesFrameworkSmilesComputationToCore() throws Exception {

@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -527,6 +529,7 @@ export function StructureSearchPanel() {
                   >
                     <input
                       type="checkbox"
+                      aria-label={`Select molecule ${molecule.moleculeId}: ${displayValue(molecule.name || molecule.sourceIdentifier)}`}
                       checked={checked}
                       onChange={() => toggleSelected(molecule.moleculeId)}
                       onClick={(event) => event.stopPropagation()}
@@ -540,6 +543,7 @@ export function StructureSearchPanel() {
                       <p className="truncate text-sm font-bold text-foreground" title={displayValue(molecule.name || molecule.sourceIdentifier)}>
                         {displayValue(molecule.name || molecule.sourceIdentifier)}
                       </p>
+                      <Link prefetch={false} href={`/molecules/${molecule.moleculeId}`} onClick={(event) => event.stopPropagation()} className="mt-1 inline-block text-xs text-blue-600 hover:underline">View molecule card</Link>
                     </div>
                     <span className="w-fit rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase text-emerald-700 dark:text-emerald-300">
                       {displayValue(molecule.normalizationStatus)}

@@ -9,6 +9,7 @@ import java.sql.SQLIntegrityConstraintViolationException;
 import java.sql.Statement;
 import java.util.BitSet;
 import java.util.OptionalLong;
+import java.util.regex.Pattern;
 
 import org.openscience.cdk.DefaultChemObjectBuilder;
 import org.openscience.cdk.aromaticity.Aromaticity;
@@ -64,15 +65,23 @@ public final class MurckoScaffoldCore {
 
     private static final IChemObjectBuilder CDK_BUILDER = DefaultChemObjectBuilder.getInstance();
     private static final SmilesGenerator CANONICAL_SMILES = SmilesGenerator.unique().aromatic();
+    private static final Pattern SQL_IDENTIFIER = Pattern.compile("[A-Za-z0-9_]+");
 
     private final String schema;
 
     public MurckoScaffoldCore(String schema) {
-        this.schema = schema;
+        this.schema = requireSqlIdentifier(schema);
     }
 
     private String t(String name) {
-        return V3ModelRebuilder.qualifiedTable(schema, name);
+        return "`" + schema + "`.`" + requireSqlIdentifier(name) + "`";
+    }
+
+    private static String requireSqlIdentifier(String identifier) {
+        if (identifier == null || !SQL_IDENTIFIER.matcher(identifier).matches()) {
+            throw new IllegalArgumentException("invalid SQL identifier: " + identifier);
+        }
+        return identifier;
     }
 
     /**

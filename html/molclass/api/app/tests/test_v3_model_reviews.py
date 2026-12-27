@@ -216,6 +216,8 @@ def test_model_review_detail_returns_latest_build_evidence(
         algorithm_options_json='{"trees": 500}',
         feature_selection_code="NONE",
         feature_selection_options_json=None,
+        cross_validation_folds=None,
+        build_timeout_seconds=7200,
         positive_class_label="uncoupler",
         declared_class_labels_json='["inactive", "uncoupler"]',
         published_model_build_id=None,

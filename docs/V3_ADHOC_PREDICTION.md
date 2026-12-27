@@ -112,6 +112,9 @@ V11 adds `api_key` (hashed keys, see above) and `molecule_submission` (one row p
 `POST /api/v1/molecules/predict` request — `job_id`, `api_key_id` if any, `client_ip`, whether it
 was a single-model or predict-all-missing request — the per-caller audit). V12 adds the atomic
 daily quota counter used to prevent concurrent anonymous requests from overrunning the limit.
+Re-run `sudo tools/setup-local-api-account.sh` after applying V11/V12. The API account receives
+`INSERT` on both submission tables and column-scoped `UPDATE` only on the quota count and
+timestamp; it receives no model-lifecycle update privilege.
 
 ## For a same-host caller like chemgrid
 
