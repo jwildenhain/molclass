@@ -139,7 +139,7 @@ than the legacy log-odds score.
 ## Datasets on the online server
 
 The [live dataset catalog](https://molclass.chemgrid.org/api/v1/datasets?limit=250)
-contained **22 datasets and 64,064 imported records** on **26 December 2026**.
+contained **23 datasets and 68,735 imported records** on **27 December 2026**.
 Counts below are dataset records, not unique molecules across the whole server.
 Names follow the catalog, including historical spellings.
 
@@ -167,6 +167,14 @@ Names follow the catalog, including historical spellings.
 | 23 | Yeast Bioactive Library Cross-Kingdom | 1,570 |
 | 31 | Microsome Clearance (AZ Hackathon) | 1,102 |
 | 93 | [Agrochemical structural families](https://github.com/jwildenhain/molclass/wiki/Agrochemical-Structural-Families) | 198 |
+| 94 | [Tox21 hERG antagonism in U2OS cells](https://github.com/jwildenhain/molclass/wiki/Tox21-hERG) | 4,671 |
+
+**Tox21 hERG** uses [NIH NCATS fluorescence screen results](https://opendata.ncats.nih.gov/public/tox21/assay/data/tox21-herg-u2os-p1.zip)
+to rank compounds for follow-up testing. [Build 265](https://molclass.chemgrid.org/api/v1/model-definitions/174/review)
+achieved weighted ROC AUCs of **0.683** on validation and **0.837** on holdout.
+It awaits human approval. In [five-fold scaffold validation](https://github.com/jwildenhain/molclass/wiki/Tox21-hERG),
+ROC AUC was **0.862**, but the default classifier missed **214 of 389**
+antagonists. A negative prediction cannot establish cardiac safety.
 
 **Agrochemical structural families** groups pesticide ingredients by five
 structural motifs. The [dataset](https://molclass.chemgrid.org/api/v1/model-datasets/93)
@@ -184,7 +192,7 @@ outcomes and current metadata, and the
 [model tab](https://molclass.chemgrid.org/search?tab=models) for models currently
 available for prediction. The wiki's
 [current dataset catalog](https://github.com/jwildenhain/molclass/wiki/Current-Datasets)
-describes all 22 datasets, their target labels, class counts, and available
+describes all 23 datasets, their target labels, class counts, and available
 literature references. Benchmark datasets
 mentioned in project news are not necessarily hosted datasets.
 
